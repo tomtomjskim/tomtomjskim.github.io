@@ -22,7 +22,7 @@ for (const relative of required) {
 const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 for (const text of [
   '업무 사례',
-  '개인 실사용 프로젝트',
+  '개인 프로젝트',
   '공개 개발 자료',
   '커머스·물류 변경 영향 분석',
   '제조 MES 요구사항 모델링',

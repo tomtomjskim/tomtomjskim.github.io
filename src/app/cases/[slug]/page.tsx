@@ -53,7 +53,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
   const classification = isPublicRnd
     ? '공개 개발 자료'
     : isPersonalProject
-      ? '개인 실사용 프로젝트'
+      ? '개인 프로젝트'
       : '업무 사례';
   const backHref = isPublicRnd ? '/#public' : isPersonalProject ? '/#personal' : '/#work';
   const backLabel = classification;
