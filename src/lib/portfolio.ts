@@ -12,7 +12,7 @@ export type PortfolioCase = {
   file: string;
   classification: CaseClassification;
   tracks: string[];
-  summary: string;
+  summary: string[];
   meta: CaseFact[];
   evidence_refs: string[];
 };
@@ -253,7 +253,6 @@ export function getPublicEngineeringEvidence(): PublicEvidence[] {
 
     const item = /^-\s+\*\*(.+?):\*\*\s*(.+)$/.exec(line);
     if (!item) continue;
-
     const key = item[1];
     const value = cleanMarkdownValue(item[2]);
     if (key === '구분') current.kind = value;

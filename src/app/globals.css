@@ -171,7 +171,7 @@ h3 {
 .page-intro > .prose,
 .page-intro > .return-link,
 .detail .return-link > a,
-.detail-section > p + p {
+.detail-list {
   grid-column: -2 / -1;
 }
 
@@ -182,8 +182,26 @@ h3 {
 }
 
 .prose,
-.detail-section > p {
+.detail-list {
   max-width: 44rem;
+}
+
+.content-list,
+.detail-list {
+  margin: 0;
+  padding-inline-start: 1.125rem;
+  list-style: disc outside;
+}
+
+.content-list > li::marker,
+.detail-list > li::marker {
+  color: var(--muted);
+  font-size: 0.75em;
+}
+
+.content-list > li + li,
+.detail-list > li + li {
+  margin-top: 0.125rem;
 }
 
 .page-intro > .prose {
@@ -217,7 +235,8 @@ h3 {
   margin-top: 0.875rem;
 }
 
-.index-row h3 + p {
+.index-row h3 + p,
+.index-row h3 + .content-list {
   margin-top: 0.25rem;
 }
 

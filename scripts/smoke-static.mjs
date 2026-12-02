@@ -23,7 +23,7 @@ for (const relative of required) {
   }
 }
 
-const approvedResumeSha256 = '6acf3d5438567a7ad52b30a0858ec6cfa73ba6229fbe9eb529b46d1a3e3c2115';
+const approvedResumeSha256 = '0ec19ebac33145e788e69aaf3e86349de9e6a591c92c07a99cdd8e510ca3c1c8';
 const resumeSha256 = createHash('sha256')
   .update(fs.readFileSync(path.join(root, 'resume.pdf')))
   .digest('hex');
@@ -70,7 +70,8 @@ for (const text of [
   'AI 적용 사례',
   '업무 사례',
   '공개 개발 자료',
-  '연락·이력'
+  '연락·이력',
+  '010-2660-9976'
 ]) {
   if (!homeText.includes(text)) throw new Error(`홈 화면 필수 문구 없음: ${text}`);
 }
@@ -114,6 +115,9 @@ for (const file of findExportFiles(root)) {
   const relative = path.relative(root, file);
   const content = fs.readFileSync(file, 'utf8');
 
+  if (content.includes('업무용')) {
+    throw new Error(`정적 출력에 업무용 문구가 남아 있음: ${relative}`);
+  }
   if (file.endsWith('.css')) {
     if (leftBorder.test(content)) throw new Error(`border-left 강조 발견: ${relative}`);
     continue;
@@ -129,6 +133,15 @@ for (const file of findExportFiles(root)) {
   }
 
   const markup = removeScriptsAndComments(content);
+  if (relative === 'index.html' || relative.startsWith(`cases${path.sep}`)) {
+    const labels = markup.matchAll(/<(h[1-6]|dt)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi);
+    for (const [, , label] of labels) {
+      const text = getHtmlText(label).trim();
+      if (/^(?:한계|설명\s+방식)(?:\s*[:：]\s*.*)?$/.test(text)) {
+        throw new Error(`내부 전용 절 또는 메타가 공개 화면에 포함됨: ${relative} / ${text}`);
+      }
+    }
+  }
   if (hasArrow(getHtmlText(markup))) {
     throw new Error(`출력 HTML 텍스트에 화살표 기호가 남아 있음: ${relative}`);
   }

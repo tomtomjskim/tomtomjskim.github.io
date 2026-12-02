@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Fragment } from 'react';
 import { SiteHeader } from '@/components/SiteHeader';
-import { parseCaseDocument, parseEvidenceParagraph } from '@/lib/case-document.mjs';
+import { parseCaseDocument, parseEvidenceItem } from '@/lib/case-document.mjs';
 import { getAllCases, getCaseBySlug, getCaseMarkdown, getSourceRepositoryUrl } from '@/lib/portfolio';
 
 type CasePageProps = {
@@ -34,24 +33,15 @@ export async function generateMetadata({ params }: CasePageProps): Promise<Metad
   };
 }
 
-function EvidenceParagraph({ paragraph, first }: { paragraph: string; first: boolean }) {
-  const parts = parseEvidenceParagraph(paragraph);
-  const firstLink = parts.findIndex((part) => part.type === 'link');
+function EvidenceItem({ item, first }: { item: string; first: boolean }) {
+  const { text, anchor } = parseEvidenceItem(item);
   const evidenceUrl = `${getSourceRepositoryUrl()}/blob/main/EVIDENCE.md`;
 
   return (
-    <p>
-      {parts.map((part, index) => (
-        <Fragment key={index}>
-          {part.type === 'text' ? part.text : (
-            <>
-              <a href={`${evidenceUrl}#${part.anchor}`}>{part.text}</a>
-              <span id={first && index === firstLink ? 'evidence-source' : undefined} className="link-source">GitHub</span>
-            </>
-          )}
-        </Fragment>
-      ))}
-    </p>
+    <li>
+      <a href={`${evidenceUrl}#${anchor}`}>{text}</a>
+      <span id={first ? 'evidence-source' : undefined} className="link-source">GitHub</span>
+    </li>
   );
 }
 
@@ -83,14 +73,16 @@ export default async function CasePage({ params }: CasePageProps) {
             </dl>
           </header>
 
-          {sections.map(({ heading, paragraphs }) => (
+          {sections.map(({ heading, items }) => (
             <section className="detail-section" key={heading}>
               <h2>{heading}</h2>
-              {paragraphs.map((paragraph, index) => (
-                heading === '근거'
-                  ? <EvidenceParagraph key={index} paragraph={paragraph} first={index === 0} />
-                  : <p key={index}>{paragraph}</p>
-              ))}
+              <ul className="detail-list">
+                {items.map((item, index) => (
+                  heading === '근거'
+                    ? <EvidenceItem key={index} item={item} first={index === 0} />
+                    : <li key={index}>{item}</li>
+                ))}
+              </ul>
             </section>
           ))}
           <p className="return-link"><Link href="/">홈으로</Link></p>

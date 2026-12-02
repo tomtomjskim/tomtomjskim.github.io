@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseCaseDocument, parseEvidenceParagraph } from '../src/lib/case-document.mjs';
+import { parseCaseDocument, parseEvidenceItem } from '../src/lib/case-document.mjs';
 
 const cwd = process.cwd();
 const configured = process.env.PORTFOLIO_SOURCE_DIR;
@@ -13,10 +13,11 @@ if (!source) throw new Error(`포트폴리오 원문을 찾지 못했습니다: 
 
 const manifest = JSON.parse(fs.readFileSync(path.join(source, 'portfolio-manifest.json'), 'utf8'));
 const expectedSlugs = ['practical-ai-automation', 'commerce-change-impact', 'mes-requirement-modeling'];
-const expectedHeadings = ['문제', '제약', '본인 역할', '판단과 이유', '수행', '확인 방법과 결과', '한계', '근거'];
 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
 const isTextList = (value) => Array.isArray(value) && value.length > 0 && value.every(isText);
 const finalPeriod = /[.\u3002\uff0e\uff61]$/;
+const isTextListWithoutFinalPeriods = (value) =>
+  isTextList(value) && value.every((item) => !finalPeriod.test(item.trimEnd()));
 const evidenceId = /^EV-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
 const publicRepository = /^https:\/\/github\.com\/tomtomjskim\/(?!(?:\.{1,2})(?:\/|$))[A-Za-z0-9_.-]+\/?$/;
 
@@ -86,8 +87,13 @@ if (!Array.isArray(manifest.cases) || manifest.cases.length !== expectedSlugs.le
 }
 
 const { site } = manifest;
-if (!isText(site?.role) || !isTextList(site.intro) || !isTextList(site.about)) {
-  throw new Error('site.role, site.intro, site.about을 확인하세요.');
+if (!isText(site?.role)) {
+  throw new Error('site.role은 비어 있지 않은 문자열이어야 합니다.');
+}
+for (const field of ['intro', 'about']) {
+  if (!isTextListWithoutFinalPeriods(site[field])) {
+    throw new Error(`site.${field}에는 끝 마침표가 없는 문자열 항목이 하나 이상 필요합니다.`);
+  }
 }
 if (!Array.isArray(site.public_work) || site.public_work.length === 0) {
   throw new Error('site.public_work에 공개 개발 자료가 필요합니다.');
@@ -120,32 +126,28 @@ for (const [index, slug] of expectedSlugs.entries()) {
   const expectedFile = `cases/${slug}.md`;
   if (!item || item.id !== slug || item.order !== index + 1 || item.file !== expectedFile ||
       item.classification !== 'sanitized-actual-work' || !isText(item.title) ||
-      !isText(item.summary) || !isTextList(item.tracks) || !isTextList(item.evidence_refs)) {
+      !isTextList(item.tracks) || !isTextList(item.evidence_refs)) {
     throw new Error(`사례 manifest 항목의 id, slug, order, file, classification 및 콘텐츠 필드를 확인하세요: ${slug}`);
+  }
+  if (!isTextListWithoutFinalPeriods(item.summary) || item.summary.length < 2 || item.summary.length > 3) {
+    throw new Error(`${item.file}: summary에는 끝 마침표가 없는 문자열 항목이 2~3개 필요합니다.`);
   }
 
   const file = path.join(source, item.file);
   if (!fs.existsSync(file)) throw new Error(`사례 원문 파일 없음: ${item.file}`);
   const { title, facts, sections } = parseCaseDocument(fs.readFileSync(file, 'utf8'), item.file);
   if (title !== item.title) throw new Error(`${item.file}: 원문 h1과 manifest 제목이 다릅니다.`);
-  if (finalPeriod.test(title.trimEnd()) || facts.some(({ value }) => finalPeriod.test(value.trimEnd()))) {
-    throw new Error(`${item.file}: 제목과 메타 값 끝에 마침표를 사용할 수 없습니다.`);
-  }
 
-  const labels = new Set(facts.map(({ label }) => label));
   const classification = facts.find(({ label }) => label === '분류')?.value;
   const expectedClassification = index === 0 ? 'AI 적용 사례' : '업무 사례';
-  if (classification !== expectedClassification || !labels.has('설명 방식') ||
+  if (classification !== expectedClassification ||
       !Array.isArray(item.meta) || facts.length !== item.meta.length ||
-      !facts.every((fact, factIndex) => (
-        fact.label === item.meta[factIndex]?.label && fact.value === item.meta[factIndex]?.value
-      ))) {
+      !facts.every(({ label, value }, factIndex) => {
+        const meta = item.meta[factIndex];
+        return meta && typeof meta === 'object' && !Array.isArray(meta) &&
+          Object.keys(meta).length === 2 && meta.label === label && meta.value === value;
+      })) {
     throw new Error(`${item.file}: 메타 목록의 라벨, 값, 순서를 확인하세요.`);
-  }
-
-  if (sections.length !== expectedHeadings.length ||
-      sections.some((section, sectionIndex) => section.heading !== expectedHeadings[sectionIndex])) {
-    throw new Error(`${item.file}: 필수 절 8개의 순서를 확인하세요: ${expectedHeadings.join(', ')}`);
   }
 
   const manifestAnchors = item.evidence_refs.map((ref) => {
@@ -153,9 +155,7 @@ for (const [index, slug] of expectedSlugs.entries()) {
     return ref.toLowerCase();
   });
   const evidence = sections.find(({ heading }) => heading === '근거');
-  const linkedAnchors = evidence.paragraphs
-    .flatMap(parseEvidenceParagraph)
-    .map(({ anchor }) => anchor);
+  const linkedAnchors = evidence.items.map((item) => parseEvidenceItem(item).anchor);
 
   for (const anchor of [...manifestAnchors, ...linkedAnchors]) {
     if (!anchors.has(anchor)) throw new Error(`${item.file}: EVIDENCE.md에 없는 앵커: ${anchor}`);

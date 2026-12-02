@@ -12,6 +12,14 @@ const publicWorkSourceIds: Partial<Record<string, string>> = {
   'EV-CODEX-WORKFLOW': 'skills-source'
 };
 
+function SummaryList({ items }: { items: string[] }) {
+  return (
+    <ul className="content-list">
+      {items.map((item, index) => <li key={index}>{item}</li>)}
+    </ul>
+  );
+}
+
 export default function HomePage() {
   const { site, cases } = getPortfolioManifest();
   const primaryCase = cases.find((item) => item.order === 1);
@@ -25,14 +33,16 @@ export default function HomePage() {
         <div className="frame page-intro">
           <h1>김정식</h1>
           <p className="role">{site.role}</p>
-          <p className="prose">{site.intro.join(' ')}</p>
+          <ul className="prose content-list">
+            {site.intro.map((item, index) => <li key={index}>{item}</li>)}
+          </ul>
         </div>
 
         <section className="frame index-row primary-case" aria-labelledby="ai-case">
           <h2 id="ai-case">AI 적용 사례</h2>
           <div className="prose">
             <h3><Link href={`/cases/${primaryCase.slug}/`}>{primaryCase.title}</Link></h3>
-            <p>{primaryCase.summary}</p>
+            <SummaryList items={primaryCase.summary} />
           </div>
         </section>
 
@@ -42,7 +52,7 @@ export default function HomePage() {
             {workCases.map((item) => (
               <li key={item.id}>
                 <h3><Link href={`/cases/${item.slug}/`}>{item.title}</Link></h3>
-                <p>{item.summary}</p>
+                <SummaryList items={item.summary} />
               </li>
             ))}
           </ul>

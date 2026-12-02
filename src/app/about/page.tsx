@@ -18,7 +18,9 @@ export default function AboutPage() {
       <main id="main" className="frame page-intro" tabIndex={-1}>
         <h1>소개</h1>
         <p className="role">김정식 · {site.role}</p>
-        <p className="prose">{site.about.join(' ')}</p>
+        <ul className="prose content-list">
+          {site.about.map((item, index) => <li key={index}>{item}</li>)}
+        </ul>
         <p className="return-link"><Link href="/">홈에서 사례 보기</Link></p>
       </main>
     </>
