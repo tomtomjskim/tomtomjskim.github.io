@@ -12,8 +12,8 @@ const source = candidates.find((candidate) => fs.existsSync(path.join(candidate,
 if (!source) throw new Error(`포트폴리오 원문을 찾지 못했습니다: ${candidates.join(', ')}`);
 
 const manifest = JSON.parse(fs.readFileSync(path.join(source, 'portfolio-manifest.json'), 'utf8'));
-if (!Array.isArray(manifest.cases) || manifest.cases.length !== 4) {
-  throw new Error('portfolio-manifest.json에는 4개 사례가 있어야 합니다.');
+if (!Array.isArray(manifest.cases) || manifest.cases.length !== 3) {
+  throw new Error('portfolio-manifest.json에는 3개 사례가 있어야 합니다.');
 }
 
 const allowedClassifications = new Set([
