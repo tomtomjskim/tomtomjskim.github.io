@@ -1,8 +1,32 @@
 @font-face {
-  font-family: Pretendard;
-  src: url("/fonts/PretendardVariable.woff2") format("woff2");
+  font-family: "Pyeojin Gothic";
+  src: url("/fonts/PyeojinGothic-Regular.woff2") format("woff2");
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pyeojin Gothic";
+  src: url("/fonts/PyeojinGothic-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pyeojin Gothic";
+  src: url("/fonts/PyeojinGothic-Semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pyeojin Gothic";
+  src: url("/fonts/PyeojinGothic-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
 }
 
@@ -18,7 +42,7 @@
   --columns: minmax(0, 11rem) minmax(0, 1fr);
   --column-gap: 1.5rem;
   --frame-inset: 1rem;
-  font-family: Pretendard, system-ui, sans-serif;
+  font-family: "Pyeojin Gothic", system-ui, sans-serif;
   font-size: 100%;
   color: var(--text);
   background: var(--paper);
@@ -304,8 +328,24 @@ h3 {
 }
 
 .detail-section {
-  row-gap: 0.25rem;
-  padding-top: 1rem;
+  row-gap: 0.5rem;
+  padding-block: 1.125rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.detail-section > h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: inherit;
+}
+
+.detail-list > li + li {
+  margin-top: 0.375rem;
+}
+
+.detail-section:last-of-type {
+  border-bottom: 0;
 }
 
 .return-link {

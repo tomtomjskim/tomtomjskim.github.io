@@ -13,7 +13,8 @@ const required = [
   'cases/mes-requirement-modeling/index.html',
   'cases/practical-ai-automation/index.html',
   'resume.pdf',
-  'fonts/PretendardVariable.woff2'
+  'fonts/PyeojinGothic-Regular.woff2',
+  'fonts/PyeojinGothic-Bold.woff2'
 ];
 
 for (const relative of required) {
