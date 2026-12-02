@@ -1,97 +1,93 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getMarkdownHeadings, MarkdownDocument } from '@/lib/markdown';
-import { getAllCases, getCaseBySlug, getCaseMarkdown, getSourceRepositoryUrl, removeMarkdownSection } from '@/lib/portfolio';
+import { SiteHeader } from '@/components/SiteHeader';
+import { parseCaseDocument, parseEvidenceItem } from '@/lib/case-document.mjs';
+import { getAllCases, getCaseBySlug, getCaseMarkdown, getSourceRepositoryUrl } from '@/lib/portfolio';
+
+type CasePageProps = {
+  params: Promise<{ slug: string }>;
+};
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return getAllCases().map((portfolioCase) => ({ slug: portfolioCase.slug }));
+  return getAllCases().map(({ slug }) => ({ slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: CasePageProps): Promise<Metadata> {
   const { slug } = await params;
   const portfolioCase = getCaseBySlug(slug);
   if (!portfolioCase) return {};
+
+  const { title } = portfolioCase;
+  const description = `김정식 포트폴리오의 ${title} 사례`;
+  const url = `/cases/${slug}/`;
+
   return {
-    title: portfolioCase.title,
-    description: portfolioCase.question,
-    alternates: { canonical: `/cases/${portfolioCase.slug}/` },
-    openGraph: {
-      title: `${portfolioCase.title} | 김정식`,
-      description: portfolioCase.question,
-      url: `/cases/${portfolioCase.slug}/`
-    }
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url },
+    twitter: { card: 'summary', title, description }
   };
 }
 
-const privateOnlySections = [
-  '핵심 질문',
-  '면접 예상 질문',
-  '인터뷰 예상 질문',
-  'Interview Hooks',
-  '면접 대응',
-  '리허설'
-];
+function EvidenceItem({ item, first }: { item: string; first: boolean }) {
+  const { text, anchor } = parseEvidenceItem(item);
+  const evidenceUrl = `${getSourceRepositoryUrl()}/blob/main/EVIDENCE.md`;
 
-export default async function CasePage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <li>
+      <a href={`${evidenceUrl}#${anchor}`}>{text}</a>
+      <span id={first ? 'evidence-source' : undefined} className="link-source">GitHub</span>
+    </li>
+  );
+}
+
+export default async function CasePage({ params }: CasePageProps) {
   const { slug } = await params;
   const portfolioCase = getCaseBySlug(slug);
   if (!portfolioCase) notFound();
 
-  const allCases = getAllCases();
-  const isPublicRnd = portfolioCase.classification === 'public-rnd';
-  const isPersonalProject = portfolioCase.classification === 'private-personal-product';
-  const markdown = privateOnlySections.reduce(
-    (current, section) => removeMarkdownSection(current, section),
-    getCaseMarkdown(portfolioCase)
-  );
-  const headings = getMarkdownHeadings(markdown).filter((heading) => heading.level === 2 && heading.text !== '한눈에 보기');
-  const sourceUrl = `${getSourceRepositoryUrl()}/blob/main/${portfolioCase.file}`;
-
-  const classification = isPublicRnd
-    ? '공개 개발 자료'
-    : isPersonalProject
-      ? '개인 프로젝트'
-      : '업무 사례';
-  const backHref = isPublicRnd ? '/#public' : isPersonalProject ? '/#personal' : '/#work';
-  const backLabel = classification;
-  const relatedCases = allCases.filter(
-    (item) => item.classification !== 'public-rnd' && item.id !== portfolioCase.id
-  );
+  const { title, facts, sections } = parseCaseDocument(getCaseMarkdown(portfolioCase), portfolioCase.file);
+  const isAiCase = facts.some(({ label, value }) => label === '분류' && value === 'AI 적용 사례');
 
   return (
-    <div className="case-page section-shell">
-      <header className="case-intro">
-        <Link className="back-link" href={backHref}>← {backLabel}</Link>
-        <p className="case-classification">{classification}</p>
-        <h1>{portfolioCase.title}</h1>
-        <p className="case-intro-question">{portfolioCase.question}</p>
-        <p className="case-source-link"><Link href={sourceUrl}>GitHub 원문 ↗</Link></p>
-      </header>
+    <>
+      <SiteHeader current={isAiCase ? undefined : 'cases'} />
+      <main id="main" className="frame detail" tabIndex={-1}>
+        <article>
+          <header className="detail-header">
+            <p className="detail-path">
+              <Link href={isAiCase ? '/#ai-case' : '/#cases'}>{isAiCase ? 'AI 적용 사례' : '업무 사례'}</Link>
+            </p>
+            <h1>{title}</h1>
+            <dl className="case-facts">
+              {facts.map(({ label, value }) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </header>
 
-      <div className="case-layout">
-        <aside className="case-toc" aria-label="사례 목차">
-          <strong>목차</strong>
-          <nav>
-            {headings.map((heading) => <Link key={heading.id} href={`#${heading.id}`}>{heading.text}</Link>)}
-          </nav>
-        </aside>
-        <article className="case-article">
-          <MarkdownDocument markdown={markdown} skipFirstHeading sourceFile={portfolioCase.file} />
+          {sections.map(({ heading, items }) => (
+            <section className="detail-section" key={heading}>
+              <h2>{heading}</h2>
+              <ul className="detail-list">
+                {items.map((item, index) => (
+                  heading === '근거'
+                    ? <EvidenceItem key={index} item={item} first={index === 0} />
+                    : <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <p className="return-link"><Link href="/">홈으로</Link></p>
         </article>
-      </div>
-
-      <nav className="case-next" aria-label="다른 사례">
-        <p>다른 사례</p>
-        {relatedCases.map((item) => (
-          <Link key={item.id} href={`/cases/${item.slug}/`}>
-            <strong>{item.title}</strong>
-            <span aria-hidden>→</span>
-          </Link>
-        ))}
-      </nav>
-    </div>
+      </main>
+    </>
   );
 }
