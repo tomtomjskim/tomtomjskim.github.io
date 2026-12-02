@@ -1,11 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import type { CaseFact } from './case-document.mjs';
 
-export type CaseClassification =
-  | 'sanitized-actual-work'
-  | 'sanitized-actual-work-with-public-rnd-support'
-  | 'private-personal-product'
-  | 'public-rnd';
+export type CaseClassification = 'sanitized-actual-work';
 
 export type PortfolioCase = {
   order: number;
@@ -15,17 +12,13 @@ export type PortfolioCase = {
   file: string;
   classification: CaseClassification;
   tracks: string[];
-  question: string;
-  card: {
-    problem: string;
-    decision: string;
-    evidence: string;
-  };
+  summary: string;
+  meta: CaseFact[];
   evidence_refs: string[];
 };
 
 export type PortfolioManifest = {
-  schema_version: string;
+  schema_version: '2.0';
   source_repository: string;
   views: Array<{
     id: string;
@@ -34,6 +27,17 @@ export type PortfolioManifest = {
     supporting_cases: string[];
   }>;
   cases: PortfolioCase[];
+  site: {
+    role: string;
+    intro: string[];
+    about: string[];
+    public_work: Array<{
+      evidence_ref: string;
+      title: string;
+      repository: string;
+      summary: string;
+    }>;
+  };
 };
 
 export type PublicEvidence = {
@@ -52,11 +56,12 @@ function resolveSourceRoot(): string {
   if (sourceRootCache) return sourceRootCache;
 
   const configured = process.env.PORTFOLIO_SOURCE_DIR;
-  const candidates = [
-    configured ? path.resolve(process.cwd(), configured) : null,
-    path.resolve(process.cwd(), 'portfolio-source'),
-    path.resolve(process.cwd(), '../portfolio')
-  ].filter((candidate): candidate is string => Boolean(candidate));
+  const candidates = configured
+    ? [path.resolve(process.cwd(), configured)]
+    : [
+        path.resolve(process.cwd(), 'portfolio-source'),
+        path.resolve(process.cwd(), '../portfolio')
+      ];
 
   const sourceRoot = candidates.find((candidate) =>
     fs.existsSync(path.join(candidate, 'portfolio-manifest.json'))
@@ -92,6 +97,10 @@ export function getPortfolioManifest(): PortfolioManifest {
   if (manifestCache) return manifestCache;
 
   const manifest = JSON.parse(readSourceFile('portfolio-manifest.json')) as PortfolioManifest;
+  if (manifest.schema_version !== '2.0') {
+    throw new Error('portfolio-manifest.json의 schema_version은 2.0이어야 합니다.');
+  }
+
   manifest.cases = [...manifest.cases].sort((a, b) => a.order - b.order);
   manifestCache = manifest;
   return manifest;
